@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân Tích Nước: Clo, pH & Nhiệt Độ</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--ok);
+    }
+
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn);
+    }
+
+    .badge.bad {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--bad);
+    }
+
+    .metric-val {
+      font-size: 2.1rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .unit {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .section-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      background: var(--accent);
+      color: #06253a;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .analysis-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .calc-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .formula {
+      font-size: 0.88rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .calc-result {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--ok);
+      margin-bottom: 4px;
+    }
+
+    .analysis-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .analysis-list li {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Phân Tích &amp; Giám Sát Nước (Clo - pH - Nhiệt Độ)</h1>
+      <div class="meta" id="updateTime">Cập nhật: --:--:--</div>
+    </header>
+
+    <!-- 3 CHỈ SỐ CHÍNH -->
+    <section class="metrics-grid">
+      <div class="card">
+        <div class="card-head">
+          <span>Clo hiện tại</span>
+          <span class="badge" id="cloBadge">Đạt</span>
+        </div>
+        <div class="metric-val"><span id="cloVal">1.00</span><span class="unit">mg/L</span></div>
+        <div class="sub">Khuyến nghị: 0.30 – 2.00 mg/L</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Độ pH</span>
+          <span class="badge" id="phBadge">Đạt</span>
+        </div>
+        <div class="metric-val"><span id="phVal">7.20</span><span class="unit">pH</span></div>
+        <div class="sub">Khuyến nghị: 6.50 – 8.50</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Nhiệt độ</span>
+          <span class="badge" id="tempBadge">Đạt</span>
+        </div>
+        <div class="metric-val"><span id="tempVal">28.5</span><span class="unit">°C</span></div>
+        <div class="sub">Khuyến nghị: 20.0 – 35.0 °C</div>
+      </div>
+    </section>
+
+    <!-- NHẬP THỂ TÍCH NƯỚC, NỒNG ĐỘ CLO & CHỈ SỐ -->
+    <section class="section-box">
+      <div class="section-title">Thông Số Tính Toán &amp; Dữ Liệu Đầu Vào</div>
+      <form class="form-grid" id="dataForm">
+        <div class="field">
+          <label for="volumeInput">Thể tích nước (m³)</label>
+          <input type="number" step="0.01" min="0" id="volumeInput" value="10" required />
+        </div>
+
+        <div class="field">
+          <label for="targetCloInput">Nồng độ Clo mong muốn (g/m³)</label>
+          <input type="number" step="0.01" min="0" id="targetCloInput" value="1.5" required />
+        </div>
+
+        <div class="field">
+          <label for="cloInput">Clo đo được (mg/L)</label>
+          <input type="number" step="0.01" min="0" id="cloInput" value="1.00" />
+        </div>
+
+        <div class="field">
+          <label for="phInput">pH đo được</label>
+          <input type="number" step="0.01" min="0" max="14" id="phInput" value="7.20" />
+        </div>
+
+        <div class="field">
+          <label for="tempInput">Nhiệt độ đo được (°C)</label>
+          <input type="number" step="0.1" id="tempInput" value="28.5" />
+        </div>
+
+        <div class="field">
+          <button type="submit">Cập nhật &amp; Phân tích</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PHẦN PHÂN TÍCH & CÔNG THỨC TÍNH LƯỢNG CLO -->
+    <section class="section-box">
+      <div class="section-title">Phân Tích &amp; Tính Lượng Clo Cần Thiết</div>
+
+      <div class="analysis-box">
+        <div class="calc-panel">
+          <div class="formula">
+            Lượng Clo (g) = Thể tích nước (m³) × Nồng độ Clo mong muốn (g/m³)
+          </div>
+          <div class="calc-result" id="cloGramsOut">15.00 g</div>
+          <div class="sub" id="cloKgOut">Tương đương: 0.0150 kg Clo nguyên chất</div>
+          <div class="sub" id="formulaDetail" style="margin-top: 8px;">
+            Phép tính: 10 m³ × 1.5 g/m³ = 15.00 g
+          </div>
+        </div>
+
+        <ul class="analysis-list" id="analysisNotes">
+          <li>Đang cập nhật phân tích...</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function setBadge(el, level, label) {
+      el.className = "badge" + (level ? " " + level : "");
+      el.textContent = label;
+    }
+
+    function updateDashboard() {
+      const volume = Math.max(0, Number(document.getElementById("volumeInput").value) || 0);
+      const targetClo = Math.max(0, Number(document.getElementById("targetCloInput").value) || 0);
+      const clo = Math.max(0, Number(document.getElementById("cloInput").value) || 0);
+      const ph = Math.max(0, Math.min(14, Number(document.getElementById("phInput").value) || 0));
+      const temp = Number(document.getElementById("tempInput").value) || 0;
+
+      // Cập nhật hiển thị 3 chỉ số
+      document.getElementById("cloVal").textContent = clo.toFixed(2);
+      document.getElementById("phVal").textContent = ph.toFixed(2);
+      document.getElementById("tempVal").textContent = temp.toFixed(1);
+
+      // Badge trạng thái từng chỉ số
+      const cloBadge = document.getElementById("cloBadge");
+      if (clo < 0.2 || clo > 3.0) setBadge(cloBadge, "bad", "Ngoài ngưỡng");
+      else if (clo < 0.3 || clo > 2.0) setBadge(cloBadge, "warn", "Cần chú ý");
+      else setBadge(cloBadge, "", "Đạt");
+
+      const phBadge = document.getElementById("phBadge");
+      if (ph < 6.5 || ph > 8.5) setBadge(phBadge, "bad", "Ngoài ngưỡng");
+      else if (ph < 6.8 || ph > 8.0) setBadge(phBadge, "warn", "Cần chú ý");
+      else setBadge(phBadge, "", "Đạt");
+
+      const tempBadge = document.getElementById("tempBadge");
+      if (temp < 15 || temp > 38) setBadge(tempBadge, "bad", "Ngoài ngưỡng");
+      else if (temp < 20 || temp > 35) setBadge(tempBadge, "warn", "Cần chú ý");
+      else setBadge(tempBadge, "", "Đạt");
+
+      // Công thức: Lượng Clo (g) = Thể tích nước (m³) × Nồng độ Clo mong muốn (g/m³)
+      const cloGrams = volume * targetClo;
+      const cloKg = cloGrams / 1000;
+
+      document.getElementById("cloGramsOut").textContent = `${cloGrams.toFixed(2)} g`;
+      document.getElementById("cloKgOut").textContent = `Tương đương: ${cloKg.toFixed(4)} kg Clo nguyên chất`;
+      document.getElementById("formulaDetail").textContent =
+        `Phép tính: ${volume} m³ × ${targetClo} g/m³ = ${cloGrams.toFixed(2)} g`;
+
+      // Nhận xét phân tích nhanh
+      const notes = [];
+      notes.push(
+        `<strong>Lượng Clo cần châm:</strong> Với <strong>${volume} m³</strong> nước và nồng độ mong muốn <strong>${targetClo} g/m³</strong>, cần <strong>${cloGrams.toFixed(2)} g</strong> Clo.`
+      );
+
+      if (ph > 8.0) {
+        notes.push(
+          `<strong>Ảnh hưởng pH (${ph.toFixed(2)}):</strong> pH cao làm giảm hiệu quả khử trùng của Clo; nên kiểm tra lại pH trước khi châm Clo.`
+        );
+      } else if (ph < 6.5) {
+        notes.push(
+          `<strong>Ảnh hưởng pH (${ph.toFixed(2)}):</strong> pH thấp có thể gây ăn mòn đường ống/thiết bị và làm Clo bay hơi nhanh hơn.`
+        );
+      } else {
+        notes.push(
+          `<strong>Ảnh hưởng pH (${ph.toFixed(2)}):</strong> Mức pH phù hợp để duy trì hiệu quả diệt khuẩn của Clo.`
+        );
+      }
+
+      if (temp > 35) {
+        notes.push(
+          `<strong>Nhiệt độ (${temp.toFixed(1)} °C):</strong> Nhiệt độ nước cao khiến Clo phân hủy nhanh hơn, cần theo dõi Clo dư thường xuyên.`
+        );
+      } else {
+        notes.push(
+          `<strong>Nhiệt độ &amp; Clo hiện tại:</strong> Nhiệt độ ${temp.toFixed(1)} °C, Clo hiện tại ${clo.toFixed(2)} mg/L.`
+        );
+      }
+
+      document.getElementById("analysisNotes").innerHTML = notes.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("updateTime").textContent = "Cập nhật: " + new Date().toLocaleTimeString("vi-VN");
+    }
+
+    // Hỗ trợ truyền tham số trên URL (ví dụ: ?clo=1.2&ph=7.1&temp=29&vol=20&target=1.5)
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("vol")) document.getElementById("volumeInput").value = params.get("vol");
+    if (params.has("target")) document.getElementById("targetCloInput").value = params.get("target");
+    if (params.has("clo")) document.getElementById("cloInput").value = params.get("clo");
+    if (params.has("ph")) document.getElementById("phInput").value = params.get("ph");
+    if (params.has("temp")) document.getElementById("tempInput").value = params.get("temp");
+
+    // Hỗ trợ nhận dữ liệu động qua postMessage khi nhúng iFrame vào E-Ra
+    window.addEventListener("message", (event) => {
+      const d = event.data;
+      if (!d || typeof d !== "object") return;
+      if (d.vol !== undefined || d.volume !== undefined) {
+        document.getElementById("volumeInput").value = d.vol ?? d.volume;
+      }
+      if (d.target !== undefined || d.targetClo !== undefined) {
+        document.getElementById("targetCloInput").value = d.target ?? d.targetClo;
+      }
+      if (d.clo !== undefined || d.chlorine !== undefined) {
+        document.getElementById("cloInput").value = d.clo ?? d.chlorine;
+      }
+      if (d.ph !== undefined) {
+        document.getElementById("phInput").value = d.ph;
+      }
+      if (d.temp !== undefined || d.temperature !== undefined) {
+        document.getElementById("tempInput").value = d.temp ?? d.temperature;
+      }
+      updateDashboard();
+    });
+
+    document.getElementById("dataForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      updateDashboard();
+    });
+
+    ["volumeInput", "targetCloInput", "cloInput", "phInput", "tempInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateDashboard);
+    });
+
+    updateDashboard();
+  </script>
+</body>
+</html>
