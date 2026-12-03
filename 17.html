@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giám Sát &amp; Phân Tích Nhiệt Độ - pH - Clo</title>
+  <!-- Thư viện E-Ra Widget -->
+  <script src="https://www.unpkg.com/@eohjsc/era-widget@1.1.3/src/index.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', sans-serif;
+    }
+
+    body {
+      background: #0f172a; /* Giao diện xanh navy chủ đạo */
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      flex-direction: column;
+      overflow: auto;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 650px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #38bdf8;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* KHU VỰC HIỂN THỊ TO 3 CHỈ SỐ CHÍNH */
+    .metrics-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-card {
+      background-color: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 16px 10px;
+      text-align: center;
+      box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .metric-card-editable {
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .metric-card-editable:focus-within {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .metric-title {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #38bdf8;
+      word-break: break-word;
+    }
+
+    /* Ô nhập trực tiếp ngay trên thẻ Độ pH và Clo Hiện Tại */
+    .inline-metric-input {
+      width: 100%;
+      max-width: 135px;
+      background: rgba(15, 23, 42, 0.65);
+      color: #38bdf8;
+      font-size: 1.8rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 2px 6px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .inline-metric-input:focus {
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+    }
+
+    .metric-unit {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      font-weight: 400;
+      margin-left: 2px;
+    }
+
+    /* FORM VÀ KHUNG CHỨA */
+    .container {
+      background-color: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.3);
+      width: 100%;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .metrics-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"]:not(.inline-metric-input) {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:not(.inline-metric-input):focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+
+    button {
+      background-color: #38bdf8;
+      color: #0f172a;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.3s ease;
+      width: 100%;
+      margin-top: 10px;
+      font-weight: 700;
+    }
+
+    button:hover {
+      background-color: #0ea5e9;
+      transform: scale(1.02);
+    }
+
+    .guide-toggle-btn {
+      background-color: transparent;
+      color: #94a3b8;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-top: 12px;
+      transform: none !important;
+    }
+
+    .guide-toggle-btn:hover {
+      background-color: rgba(56, 189, 248, 0.08);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .guide-box {
+      display: none;
+      margin-top: 14px;
+      padding: 16px 18px;
+      background-color: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      color: #cbd5e1;
+      font-size: 0.93rem;
+      line-height: 1.6;
+    }
+
+    .guide-box.open {
+      display: block;
+    }
+
+    .guide-box h3 {
+      color: #38bdf8;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .guide-box ul {
+      padding-left: 18px;
+      margin-bottom: 8px;
+    }
+
+    .guide-box li {
+      margin-bottom: 6px;
+    }
+
+    #results {
+      background-color: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.3);
+      width: 100%;
+      display: none;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #results.show {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #summary {
+      font-size: 1.05rem;
+      color: #f8fafc;
+    }
+
+    .result-item {
+      padding: 12px 15px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .danger {
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .ideal {
+      background-color: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .warning {
+      background-color: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .info-card {
+      background-color: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .sub-note {
+      font-weight: 400;
+      font-size: 0.92rem;
+      display: block;
+      margin-top: 6px;
+      opacity: 0.95;
+    }
+
+    #results button {
+      background-color: #475569;
+      color: #f8fafc;
+    }
+
+    #results button:hover {
+      background-color: #334155;
+    }
+
+    .fade-out {
+      opacity: 0;
+      transform: translateY(-30px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <h1>GIÁM SÁT NHIỆT ĐỘ - PH - CLO</h1>
+
+    <!-- 3 Ô HIỂN THỊ CHỈ SỐ TO RÕ -->
+    <div class="metrics-container">
+        <div class="metric-card">
+            <div class="metric-title">Nhiệt Độ</div>
+            <div><span id="displayTemp" class="metric-value">28.5</span><span class="metric-unit">°C</span></div>
+        </div>
+        <div class="metric-card metric-card-editable">
+            <div class="metric-title">ĐỘ PH</div>
+            <div>
+                <input type="text" id="inlinePhInput" class="inline-metric-input" value="7.40" title="Bấm để chỉnh sửa độ pH">
+                <span id="displayPhUnit" class="metric-unit">pH</span>
+            </div>
+        </div>
+        <div class="metric-card metric-card-editable">
+            <div class="metric-title">CLO HIỆN TẠI</div>
+            <div>
+                <input type="text" id="inlineCloInput" class="inline-metric-input" value="2.00" title="Bấm để nhập số hoặc chữ">
+                <span id="displayCloUnit" class="metric-unit">mg/L</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nhập liệu cấu hình tính toán -->
+    <div class="container" id="formContainer">
+        <form id="dataForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="volumeInput">Thể tích nước (m³):</label>
+                    <input type="number" id="volumeInput" step="0.01" min="0" required value="10">
+                </div>
+                <div class="form-group">
+                    <label for="targetPhInput">Độ pH mong muốn (7.2 - 7.6):</label>
+                    <input type="number" id="targetPhInput" step="0.01" min="0" max="14" required value="7.4">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="targetCloInput">Nồng độ Clo mong muốn (nhập số g/m³ hoặc chữ):</label>
+                <input type="text" id="targetCloInput" required value="1.5" placeholder="Ví dụ: 1.5 hoặc Mức chuẩn">
+            </div>
+            <button type="button" onclick="analyzeData()">PHÂN TÍCH &amp; TÍNH CLO</button>
+            <button type="button" class="guide-toggle-btn" id="guideToggleBtn" onclick="toggleGuide()">
+                ▸ Hướng dẫn sử dụng &amp; quy trình châm hóa chất
+            </button>
+        </form>
+
+        <div class="guide-box" id="guideBox">
+            <h3>Cách sử dụng giao diện cho người quản lý</h3>
+            <ul>
+                <li><strong>Xem hoặc nhập tay chỉ số:</strong> <em>Nhiệt độ</em> cập nhật từ cảm biến; bạn có thể bấm trực tiếp vào ô <strong>ĐỘ PH</strong> hoặc <strong>CLO HIỆN TẠI</strong> để nhập số đo thực tế nếu cần.</li>
+                <li><strong>Nhập cấu hình hồ:</strong> Điền <em>Thể tích nước (m³)</em>, <em>Độ pH mong muốn</em> (chuẩn <code>7.2 – 7.6</code>) và <em>Nồng độ Clo mong muốn</em> (số <code>g/m³</code> hoặc ghi chú chữ).</li>
+                <li><strong>Xem kết quả &amp; liều lượng (kg):</strong> Bấm <strong>PHÂN TÍCH &amp; TÍNH CLO</strong> để xem đánh giá nước và khối lượng hóa chất ước tính (<code>kg</code>) cùng liều châm đợt đầu (~60%).</li>
+            </ul>
+            <h3>Nguyên tắc an toàn khi châm hóa chất</h3>
+            <ul>
+                <li><strong>Khi pH &lt; 7.2:</strong> Dùng Soda Ash (tăng nhanh) hoặc Baking Soda ($\text{NaHCO}_3$, nâng nhẹ &amp; đệm kiềm); hòa tan trong nước sạch và châm khi bơm lọc chạy.</li>
+                <li><strong>Khi pH &gt; 7.6:</strong> Dùng Axit HCl 32% (hoặc pH Minus); đeo bảo hộ đầy đủ, <strong>cho nước vào xô trước rồi mới rót axit vào sau</strong>, không châm khi có người bơi.</li>
+                <li><strong>Quy tắc chung:</strong> Tuyệt đối không pha chung các hóa chất với nhau hoặc đổ trực tiếp vào Clo; bật bơm lọc tuần hoàn <strong>30–60 phút</strong> rồi mới đo lại trước khi châm tiếp.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Khu vực hiển thị kết quả -->
+    <div id="results">
+        <div id="summary"></div>
+        <button onclick="goBack()">QUAY LẠI ĐIỀU CHỈNH</button>
+    </div>
+</div>
+
+<script>
+    // Biến lưu trữ giá trị thời gian thực từ E-Ra IoT
+    let liveTemp = 28.5;
+    let livePh = 7.40;
+    let livePhRaw = "7.40";
+    let liveCloRaw = "2.00";
+
+    const inlinePhInput = document.getElementById('inlinePhInput');
+    const displayPhUnit = document.getElementById('displayPhUnit');
+    const inlineCloInput = document.getElementById('inlineCloInput');
+    const displayCloUnit = document.getElementById('displayCloUnit');
+    const targetCloInput = document.getElementById('targetCloInput');
+    const targetPhInput = document
