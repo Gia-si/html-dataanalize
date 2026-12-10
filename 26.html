@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giám Sát &amp; Phân Tích Nhiệt Độ - pH - Clo</title>
+  <!-- Thư viện E-Ra Widget -->
+  <script src="https://www.unpkg.com/@eohjsc/era-widget@1.1.3/src/index.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', sans-serif;
+    }
+
+    body {
+      background: #ffffff;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      flex-direction: column;
+      overflow: auto;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 650px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #1e40af;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .era-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+    }
+
+    .era-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .era-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .era-badge.connected .era-dot {
+      background: #16a34a;
+    }
+
+    .era-badge.connected {
+      color: #15803d;
+    }
+
+    .pump-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .pump-btn {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .pump-btn.is-on {
+      background: #dc2626;
+    }
+
+    /* KHU VỰC HIỂN THỊ TO 3 CHỈ SỐ CHÍNH */
+    .metrics-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-card {
+      background-color: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 10px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+    }
+
+    .metric-card-editable {
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .metric-card-editable:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.16);
+    }
+
+    .metric-card .metric-value,
+    .metric-card .inline-metric-input { color: #1e293b; }
+
+    .metric-card .metric-status {
+      display: inline-block;
+      margin-top: 9px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: .75rem;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+
+    .metric-card.status-safe {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .metric-card.status-safe .metric-value,
+    .metric-card.status-safe .inline-metric-input { color: #15803d; }
+    .metric-card.status-safe .metric-status {
+      color: #166534; background: #dcfce7;
+    }
+
+    .metric-card.status-low {
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+    .metric-card.status-low .metric-value,
+    .metric-card.status-low .inline-metric-input { color: #b45309; }
+    .metric-card.status-low .metric-status {
+      color: #92400e; background: #fef3c7;
+    }
+
+    .metric-card.status-high {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+    .metric-card.status-high .metric-value,
+    .metric-card.status-high .inline-metric-input { color: #b91c1c; }
+    .metric-card.status-high .metric-status {
+      color: #991b1b; background: #fee2e2;
+    }
+
+    .metric-card.status-unknown {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .metric-card.status-unknown .metric-status {
+      color: #475569; background: #e2e8f0;
+    }
+
+    .metric-title {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #1e40af;
+      word-break: break-word;
+    }
+
+    .inline-metric-input {
+      width: 100%;
+      max-width: 135px;
+      background: #f8fafc;
+      color: #1e40af;
+      font-size: 1.8rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 2px 6px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .inline-metric-input:focus {
+      background: #ffffff;
+      border: 1px solid #2563eb;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+    }
+
+    .metric-unit {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      font-weight: 400;
+      margin-left: 2px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      width: 100%;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .metrics-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"]:not(.inline-metric-input) {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      background: #ffffff;
+      color: #1e293b;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:not(.inline-metric-input):focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      align-items: stretch;
+    }
+
+    button {
+      background-color: #2563eb;
+      color: #ffffff;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: background-color 0.25s ease, transform 0.2s ease;
+      font-weight: 700;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary-flex {
+      flex: 1;
+    }
+
+    .btn-side {
+      flex: 0 0 auto;
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 14px 14px;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-side:hover {
+      background-color: #1e293b;
+    }
+
+    .btn-side-pdf {
+      background-color: #059669;
+    }
+
+    .btn-side-pdf:hover {
+      background-color: #047857;
+    }
+
+    .badge-count {
+      background-color: #38bdf8;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    #results {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      width: 100%;
+      display: none;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    #results.show {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #summary {
+      font-size: 1.05rem;
+      color: #1e293b;
+    }
+
+    .result-item {
+      padding: 12px 15px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .danger {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .ideal {
+      background-color: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .warning {
+      background-color: #fffbeb;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .info-card {
+      background-color: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .sub-note {
+      font-weight: 400;
+      font-size: 0.92rem;
+      display: block;
+      margin-top: 8px;
+      color: #334155;
+      line-height: 1.8;
+    }
+
+    .kg-badge {
+      display: inline-block;
+      padding: 5px 11px;
+      margin: 4px 3px;
+      border-radius: 8px;
+      font-size: 1.05em;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.35;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .kg-warning {
+      background-color: #fff3c4;
+      color: #713f12;
+      border: 2px solid #d97706;
+    }
+
+    .kg-danger {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #dc2626;
+    }
+
+    .kg-info {
+      background-color: #dbeafe;
+      color: #1e3a8a;
+      border: 2px solid #2563eb;
+    }
+
+    @media (max-width: 520px) {
+      .kg-badge {
+        font-size: 1em;
+        padding: 5px 9px;
+        white-space: normal;
+      }
+      .action-row {
+        flex-direction: column;
+      }
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-secondary {
+      background-color: #475569;
+      color: #ffffff;
+      flex: 1;
+    }
+
+    .btn-secondary:hover {
+      background-color: #334155;
+    }
+
+    .btn-pdf {
+      background-color: #059669;
+      color: #ffffff;
+      flex: 1;
+    }
+
+    .btn-pdf:hover {
+      background-color: #047857;
+    }
+
+    #historyPanel {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      display: none;
+    }
+
+    #historyPanel.open {
+      display: block;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .history-header h2 {
+      font-size: 1.15rem;
+      color: #1e40af;
+    }
+
+    .history-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+
+    .btn-save-now {
+      background-color: #2563eb;
+    }
+
+    .btn-export-pdf {
+      background-color: #059669;
+    }
+
+    .btn-export-pdf:hover {
+      background-color: #047857;
+    }
+
+    .btn-clear-all {
+      background-color: #dc2626;
+    }
+
+    .btn-clear-all:hover {
+      background-color: #b91c1c;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    table.history-table th,
+    table.history-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 6px;
+    }
+
+    table.history-table th {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+    }
+
+    table.history-table tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .btn-del-row {
+      background: transparent;
+      color: #dc2626;
+      padding: 2px 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .btn-del-row:hover {
+      background: #fee2e2;
+      transform: none;
+    }
+
+    .empty-history {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.92rem;
+      padding: 18px 0;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+
+    .print-only-meta {
+      display: none;
+    }
+
+    @media print {
+      body {
+        display: block;
+        padding: 0;
+        background: #ffffff;
+      }
+      .app-wrapper {
+        max-width: 100%;
+      }
+      #formContainer,
+      .era-bar,
+      .history-tools,
+      .col-action,
+      .result-actions,
+      .toast-msg {
+        display: none !important;
+      }
+      #historyPanel {
+        display: block !important;
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+        page-break-inside: avoid;
+      }
+      #results.show {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+        margin-bottom: 16px;
+      }
+      .metric-card {
+        box-shadow: none;
+      }
+      .print-only-meta {
+        display: block;
+      }
+      #printMeta {
+        text-align: center;
+        font-size: 0.85rem;
+        color: #475569;
+        margin-bottom: 10px;
+      }
+      #pdfMetricsSummary {
+        text-align: left;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: #f8fafc;
+        margin-bottom: 12px;
+        font-size: 0.92rem;
+        line-height: 1.6;
+      }
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <h1>GIÁM SÁT NHIỆT ĐỘ - PH - CLO</h1>
+    <div id="printMeta" class="print-only-meta"></div>
+
+    <!-- Thanh trạng thái E-Ra & điều khiển máy bơm (V2) -->
+    <div class="era-bar">
+        <div id="eraStatusBadge" class="era-badge">
+            <span class="era-dot"></span>
+            <span id="eraStatusText">E-Ra: Đang chờ dữ liệu...</span>
+        </div>
+        <div class="pump-box">
+            <span>Máy bơm (V2): <strong id="pumpStatusText">OFF</strong></span>
+            <button type="button" id="togglePumpBtn" class="pump-btn">Bật bơm (15s)</button>
+        </div>
+    </div>
+
+    <!-- 3 Ô HIỂN THỊ CHỈ SỐ TO RÕ -->
+    <div class="metrics-container">
+        <div class="metric-card">
+            <div class="metric-title">Nhiệt Độ (V1)</div>
+            <div><span id="displayTemp" class="metric-value">28.5</span><span class="metric-unit">°C</span></div>
+            <span id="tempStatus" class="metric-status">Đang đánh giá</span>
+        </div>
+        <div class="metric-card metric-card-editable">
+            <div class="metric-title">ĐỘ PH (V0)</div>
+            <div>
+                <input type="text" id="inlinePhInput" class="inline-metric-input" value="7.40" title="Bấm để chỉnh sửa độ pH">
+                <span id="displayPhUnit" class="metric-unit">pH</span>
+            </div>
+            <span id="phStatus" class="metric-status">Đang đánh giá</span>
+        </div>
+        <div class="metric-card metric-card-editable">
+            <div class="metric-title">CLO HIỆN TẠI</div>
+            <div>
+                <input type="text" id="inlineCloInput" class="inline-metric-input" value="2.00" title="Bấm để nhập số hoặc chữ">
+                <span id="displayCloUnit" class="metric-unit">mg/L</span>
+            </div>
+            <span id="cloStatus" class="metric-status">Đang đánh giá</span>
+        </div>
+    </div>
+
+    <!-- Nhập liệu cấu hình tính toán -->
+    <div class="container" id="formContainer">
+        <form id="dataForm" onsubmit="return false;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="volumeInput">Thể tích nước (m³):</label>
+                    <input type="number" id="volumeInput" step="0.01" min="0" required value="10">
+                </div>
+                <div class="form-group">
+                    <label for="targetPhInput">Độ pH mong muốn (7.2 - 7.6):</label>
+                    <input type="number" id="targetPhInput" step="0.01" min="0" max="14" required value="7.4">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="targetCloInput">Nồng độ Clo mong muốn (nhập số g/m³ hoặc chữ):</label>
+                <input type="text" id="targetCloInput" required value="1.5" placeholder="Ví dụ: 1.5 hoặc Mức chuẩn">
+            </div>
+
+            <div class="action-row">
+                <button type="button" id="analyzeBtn" class="btn-primary-flex">PHÂN TÍCH &amp; TÍNH CLO</button>
+                <button type="button" id="toggleHistoryBtn" class="btn-side" title="Xem dữ liệu đã lưu">
+                    LƯU TRỮ <span id="historyCountBadge" class="badge-count">0</span>
+                </button>
+                <button type="button" id="quickPdfBtn" class="btn-side btn-side-pdf" title="Xuất file PDF chỉ số và lịch sử">
+                    XUẤT PDF
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Khu vực hiển thị kết quả -->
+    <div id="results">
+        <div id="summary"></div>
+        <div class="result-actions">
+            <button type="button" id="backBtn" class="btn-secondary">QUAY LẠI ĐIỀU CHỈNH</button>
+            <button type="button" id="resultPdfBtn" class="btn-pdf">XUẤT BÁO CÁO PDF</button>
+        </div>
+    </div>
+
+    <!-- Tóm tắt chỉ số hiện tại khi xuất PDF -->
+    <div id="pdfMetricsSummary" class="print-only-meta"></div>
+
+    <!-- Khu vực Lịch sử Lưu trữ & Xuất PDF -->
+    <div id="historyPanel">
+        <div class="history-header">
+            <h2>DỮ LIỆU ĐÃ LƯU TRỮ</h2>
+            <div class="history-tools">
+                <button type="button" id="saveNowBtn" class="btn-sm btn-save-now">+ Lưu chỉ số hiện tại</button>
+                <button type="button" id="exportPdfBtn" class="btn-sm btn-export-pdf">Xuất file PDF</button>
+                <button type="button" id="clearHistoryBtn" class="btn-sm btn-clear-all">Xóa tất cả</button>
+            </div>
+        </div>
+        <div id="historyContent"></div>
+    </div>
+</div>
+
+<div id="toast" class="toast-msg"></div>
+
+<script>
+    const STORAGE_KEY = 'water_quality_records_v1';
+
+    let liveTemp = 28.5;
+    let livePh = 7.40;
+    let livePhRaw = "7.40";
+    let liveCloRaw = "2.00";
+    let livePumpOn = false;
+
+    const inlinePhInput = document.getElementById('inlinePhInput');
+    const displayPhUnit = document.getElementById('displayPhUnit');
+    const inlineCloInput = document.getElementById('inlineCloInput');
+    const displayCloUnit = document.getElementById('displayCloUnit');
+    const targetCloInput = document.getElementById('targetCloInput');
+    const targetPhInput = document.getElementById('targetPhInput');
+    const volumeInput = document.getElementById('volumeInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const backBtn = document.getElementById('backBtn');
+
+    const eraStatusBadge = document.getElementById('eraStatusBadge');
+    const eraStatusText = document.getElementById('eraStatusText');
+    const pumpStatusText = document.getElementById('pumpStatusText');
+    const togglePumpBtn = document.getElementById('togglePumpBtn');
+
+    const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+    const quickPdfBtn = document.getElementById('quickPdfBtn');
+    const historyPanel = document.getElementById('historyPanel');
+    const historyContent = document.getElementById('historyContent');
+    const historyCountBadge = document.getElementById('historyCountBadge');
+    const saveNowBtn = document.getElementById('saveNowBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const resultPdfBtn = document.getElementById('resultPdfBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const pdfMetricsSummary = document.getElementById('pdfMetricsSummary');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+            toastEl.classList.remove('show');
+        }, 2400);
+    }
+
+    function parseNumberValue(raw) {
+        if (typeof raw === 'number') return isFinite(raw) ? raw : NaN;
+        const cleaned = String(raw || '').trim().replace(',', '.');
+        if (cleaned === '') return NaN;
+        const num = Number(cleaned);
+        return isFinite(num) ? num : NaN;
+    }
+
+    const METRIC_LIMITS = {
+        temp: { min: 20, max: 35 },
+        ph:   { min: 7.2, max: 7.6 },
+        clo:  { min: 1.0, max: 3.0 }
+    };
+
+    function setMetricStatus(cardSelector, statusId, value, limits, unit) {
+        const card = document.querySelector(cardSelector);
+        const status = document.getElementById(statusId);
+        if (!card || !status) return;
+        card.classList.remove('status-safe', 'status-low', 'status-high', 'status-unknown');
+
+        if (!Number.isFinite(value)) {
+            card.classList.add('status-unknown');
+            status.textContent = 'Chưa có dữ liệu';
+            return;
+        }
+
+        if (value < limits.min) {
+            card.classList.add('status-low');
+            status.textContent = `THẤP: dưới ${limits.min} ${unit}`;
+        } else if (value > limits.max) {
+            card.classList.add('status-high');
+            status.textContent = `VƯỢT NGƯỠNG: trên ${limits.max} ${unit}`;
+        } else {
+            card.classList.add('status-safe');
+            status.textContent = 'AN TOÀN';
+        }
+    }
+
+    function refreshMetricStatuses() {
+        const phValue = parseNumberValue(inlinePhInput.value);
+        const cloValue = parseNumberValue(inlineCloInput.value);
+        setMetricStatus('.metrics-container .metric-card:nth-child(1)', 'tempStatus',
+            liveTemp, METRIC_LIMITS.temp, '°C');
+        setMetricStatus('.metrics-container .metric-card:nth-child(2)', 'phStatus',
+            phValue, METRIC_LIMITS.ph, 'pH');
+        setMetricStatus('.metrics-container .metric-card:nth-child(3)', 'cloStatus',
+            cloValue, METRIC_LIMITS.clo, 'mg/L');
+    }
+
+    function updatePumpUI(isOn) {
+        livePumpOn = Boolean(isOn);
+        pumpStatusText.textContent = livePumpOn ? 'ON (ĐANG CHẠY)' : 'OFF (TẮT)';
+        togglePumpBtn.textContent = livePumpOn ? 'Tắt bơm' : 'Bật bơm (15s)';
+        togglePumpBtn.classList.toggle('is-on', livePumpOn);
+    }
+
+    function updateUnitLabel(unitEl, rawValue, defaultUnit) {
+        const trimmed = String(rawValue || '').trim();
+        const numVal = parseNumberValue(trimmed);
+        unitEl.textContent = (!trimmed || isNaN(numVal)) ? '' : defaultUnit;
+    }
+
+    function formatInlinePhIfNumber() {
+        const trimmed = inlinePhInput.value.trim();
+        const numVal = parseNumberValue(trimmed);
+        if (trimmed !== '' && !isNaN(numVal)) {
+            livePh = numVal;
+            inlinePhInput.value = numVal.toFixed(2);
+            livePhRaw = inlinePhInput.value;
+        } else {
+            livePhRaw = inlinePhInput.value;
+        }
+        updateUnitLabel(displayPhUnit, livePhRaw, 'pH');
+    }
+
+    function formatInlineCloIfNumber() {
+        const trimmed = inlineCloInput.value.trim();
+        const numVal = parseNumberValue(trimmed);
+        if (trimmed !== '' && !isNaN(numVal)) {
+            inlineCloInput.value = numVal.toFixed(2);
+            liveCloRaw = inlineCloInput.value;
+        } else {
+            liveCloRaw = inlineCloInput.value;
+        }
+        updateUnitLabel(displayCloUnit, liveCloRaw, 'mg/L');
+    }
+
+    formatInlinePhIfNumber();
+    formatInlineCloIfNumber();
+    refreshMetricStatuses();
+    updatePumpUI(false);
+
+    inlinePhInput.addEventListener('input', (e) => {
+        livePhRaw = e.target.value;
+        const phNum = parseNumberValue(livePhRaw);
+        if (!isNaN(phNum)) {
+            livePh = phNum;
+        }
+        updateUnitLabel(displayPhUnit, livePhRaw, 'pH');
+        refreshMetricStatuses();
+    });
+
+    inlinePhInput.addEventListener('blur', () => {
+        formatInlinePhIfNumber();
+        refreshMetricStatuses();
+    });
+
+    inlinePhInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            formatInlinePhIfNumber();
+            refreshMetricStatuses();
+            inlinePhInput.blur();
+        }
+    });
+
+    inlineCloInput.addEventListener('input', (e) => {
+        liveCloRaw = e.target.value;
+        updateUnitLabel(displayCloUnit, liveCloRaw, 'mg/L');
+        refreshMetricStatuses();
+    });
+
+    inlineCloInput.addEventListener('blur', () => {
+        formatInlineCloIfNumber();
+        refreshMetricStatuses();
+    });
+
+    inlineCloInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            formatInlineCloIfNumber();
+            refreshMetricStatuses();
+            inlineCloInput.blur();
+        }
+    });
+
+    // --- KẾT NỐI VÀ LẤY DỮ LIỆU TỪ E-RA IOT (V0 = pH, V1 = Nhiệt độ, V2 = Máy bơm) ---
+    let eraWidgetInstance = null;
+    let configPh   = null;
+    let configTemp = null;
+    let configPump = null;
+    let configClo  = null;
+
+    function matchConfigByPinOrName(configs, pinAliases, nameAliases, fallbackIndex) {
+        if (!Array.isArray(configs) || configs.length === 0) return null;
+
+        for (const cfg of configs) {
+            const pinStr = String(cfg?.pin ?? cfg?.virtual_pin ?? cfg?.v_pin ?? '').trim().toUpperCase();
+            if (pinAliases.includes(pinStr)) return cfg;
+        }
+
+        for (const cfg of configs) {
+            const normName = String(cfg?.name || '')
+                .trim()
+                .toUpperCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+            if (nameAliases.some(alias => normName.includes(alias))) return cfg;
+        }
+
+        return configs[fallbackIndex] || null;
+    }
+
+    try {
+        if (typeof EraWidget === 'function') {
+            eraWidgetInstance = new EraWidget();
+
+            eraWidgetInstance.init({
+                onConfiguration: (configuration) => {
+                    const configs = configuration?.realtime_configs || [];
+                    configPh   = matchConfigByPinOrName(configs, ['V0', '0'], ['PH', 'DO PH'], 0);
+                    configTemp = matchConfigByPinOrName(configs, ['V1', '1'], ['TEMP', 'NHIET DO', 'NHIETDO'], 1);
+                    configPump = matchConfigByPinOrName(configs, ['V2', '2'], ['BOM', 'MAY BOM', 'PUMP', 'RELAY'], 2);
+                    configClo  = matchConfigByPinOrName(configs, ['V3', '3'], ['CLO', 'CHLORINE'], -1);
+
+                    eraStatusBadge.classList.add('connected');
+                    eraStatusText.textContent = `E-Ra: Đã nhận cấu hình (${configs.length} pin)`;
+                },
+                onValues: (values) => {
+                    if (!values) return;
+                    eraStatusBadge.classList.add('connected');
+                    eraStatusText.textContent = 'E-Ra: Đang cập nhật dữ liệu';
+
+                    // V0: Độ pH
+                    if (configPh && values[configPh.id] && values[configPh.id].value !== undefined) {
+                        const rawSensorPh = String(values[configPh.id].value);
+                        const phNum = parseNumberValue(rawSensorPh);
+                        if (!isNaN(phNum)) {
+                            livePh = phNum;
+                        }
+                        if (document.activeElement !== inlinePhInput) {
+                            inlinePhInput.value = !isNaN(phNum) ? phNum.toFixed(2) : rawSensorPh;
+                            livePhRaw = inlinePhInput.value;
+                            updateUnitLabel(displayPhUnit, livePhRaw, 'pH');
+                        }
+                        refreshMetricStatuses();
+                    }
+
+                    // V1: Nhiệt độ DS18B20
+                    if (configTemp && values[configTemp.id] && values[configTemp.id].value !== undefined) {
+                        const tempNum = parseNumberValue(values[configTemp.id].value);
+                        if (!isNaN(tempNum)) {
+                            liveTemp = tempNum;
+                            document.getElementById('displayTemp').textContent = liveTemp.toFixed(1);
+                            refreshMetricStatuses();
+                        }
+                    }
+
+                    // V2: Trạng thái máy bơm (1 = ON, 0 = OFF)
+                    if (configPump && values[configPump.id] && values[configPump.id].value !== undefined) {
+                        const pumpVal = parseNumberValue(values[configPump.id].value);
+                        updatePumpUI(!isNaN(pumpVal) ? pumpVal === 1 : Boolean(values[configPump.id].value));
+                    }
+
+                    // Clo (nếu có cấu hình thêm)
+                    if (configClo && values[configClo.id] && values[configClo.id].value !== undefined) {
+                        const rawSensorClo = String(values[configClo.id].value);
+                        const cloNum = parseNumberValue(rawSensorClo);
+                        if (document.activeElement !== inlineCloInput) {
+                            inlineCloInput.value = !isNaN(cloNum) ? cloNum.toFixed(2) : rawSensorClo;
+                            liveCloRaw = inlineCloInput.value;
+                            updateUnitLabel(displayCloUnit, liveCloRaw, 'mg/L');
+                        }
+                        refreshMetricStatuses();
+                    }
+                }
+            });
+        } else {
+            eraStatusText.textContent = 'E-Ra: Không tải được EraWidget';
+        }
+    } catch (err) {
+        console.warn("E-Ra widget notice:", err);
+        eraStatusText.textContent = 'E-Ra: Chế độ offline/nhập tay';
+    }
+
+    // Gửi lệnh BẬT (1) / TẮT (0) máy bơm xuống V2 trên E-Ra
+    togglePumpBtn.addEventListener('click', () => {
+        const nextState = !livePumpOn;
+        updatePumpUI(nextState);
+
+        if (eraWidgetInstance && configPump && typeof eraWidgetInstance.triggerAction === 'function') {
+            try {
+                eraWidgetInstance.triggerAction(configPump.id, nextState ? 1 : 0);
+                showToast(nextState ? 'Đã gửi lệnh BẬT bơm (V2) lên E-Ra!' : 'Đã gửi lệnh TẮT bơm (V2) lên E-Ra!');
+            } catch (e) {
+                showToast('Đã đổi trạng thái hiển thị bơm (kiểm tra action V2 trên E-Ra).');
+            }
+        } else {
+            showToast(nextState ? 'Trạng thái bơm: ON (chưa gắn action V2)' : 'Trạng thái bơm: OFF');
+        }
+    });
+
+    // --- QUẢN LÝ LƯU TRỮ LOCALSTORAGE ---
+    function getSavedRecords() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch {
+            return [];
+        }
+    }
+
+    function setSavedRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        renderHistoryTable();
+    }
+
+    function buildCurrentSnapshot() {
+        const now = new Date();
+        const timeStr = now.toLocaleString('vi-VN', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            day: '2-digit', month: '2-digit', year: 'numeric'
+        });
+
+        const volume = parseFloat(volumeInput.value) || 0;
+        const targetPhRaw = parseNumberValue(targetPhInput.value);
+        const targetPh = !isNaN(targetPhRaw) ? targetPhRaw : 7.4;
+
+        const currentPhRaw = inlinePhInput.value.trim();
+        const currentPhNum = parseNumberValue(currentPhRaw);
+        const activePh = !isNaN(currentPhNum) ? currentPhNum : livePh;
+
+        const currentCloRaw = inlineCloInput.value.trim();
+        const targetCloRaw = targetCloInput.value.trim();
+        const currentCloNum = parseNumberValue(currentCloRaw);
+        const targetCloNum = parseNumberValue(targetCloRaw);
+
+        let phChemNote = 'Đạt chuẩn (0 kg)';
+        if (!isNaN(currentPhNum)) {
+            if (activePh < 7.2) {
+                const effTarget = Math.max(activePh, Math.min(7.6, targetPh));
+                const steps01 = Math.max(0, effTarget - activePh) / 0.1;
+                const sodaKg = ((volume / 100) * steps01 * 120) / 1000;
+                phChemNote = `Tăng pH: ~${sodaKg.toFixed(4)} kg Soda`;
+            } else if (activePh > 7.6) {
+                const effTarget = Math.min(activePh, Math.max(7.2, Math.min(7.6, targetPh)));
+                const steps01 = Math.max(0, activePh - effTarget) / 0.1;
+                const hclKg = ((volume / 100) * steps01 * 0.5) * 1.155;
+                phChemNote = `Giảm pH: ~${hclKg.toFixed(4)} kg HCl 32%`;
+            }
+        } else {
+            phChemNote = currentPhRaw || '—';
+        }
+
+        let cloAddNote = '—';
+        if (!isNaN(currentCloNum) && !isNaN(targetCloNum)) {
+            const diffClo = Math.max(0, targetCloNum - currentCloNum);
+            const addCloKg = (volume * diffClo) / 10
